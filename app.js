@@ -1,13 +1,26 @@
 require('dotenv').config();
 const express = require('express');
 const mysql = require('mysql2/promise');
-const bcrypt = require('bcrypt');
 const path = require('path');
+const multer = require('multer');
+const OSS = require('ali-oss');
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
+
+// 阿里云 OSS 客户端
+const ossClient = new OSS({
+    region: process.env.OSS_REGION,
+    endpoint: process.env.OSS_ENDPOINT,
+    accessKeyId: process.env.OSS_ACCESS_KEY_ID,
+    accessKeySecret: process.env.OSS_ACCESS_KEY_SECRET,
+    bucket: process.env.OSS_BUCKET
+});
+
+// multer 内存存储
+const upload = multer({ storage: multer.memoryStorage() });
 
 // 根路径返回登录页
 app.get('/', (req, res) => {
@@ -60,6 +73,81 @@ app.post('/api/login', async (req, res) => {
     } catch (error) {
         console.error('登录错误:', error);
         res.json({ success: false, message: '用户名或密码不匹配，请重新输入！' });
+    }
+});
+
+// 文件上传接口
+app.post('/api/upload', upload.array('files'), async (req, res) => {
+    const { fileNames, fileTypes, descriptions, username } = req.body;
+
+    if (!username) {
+        return res.json({ success: false, message: '用户未登录，请先登录' });
+    }
+    if (!req.files || req.files.length === 0) {
+        return res.json({ success: false, message: '没有上传文件' });
+    }
+
+    try {
+        // 查询用户信息
+        const [users] = await pool.execute(
+            'SELECT id, dept_id FROM person WHERE username = ?',
+            [username]
+        );
+        if (users.length === 0) {
+            return res.json({ success: false, message: '用户不存在' });
+        }
+        const user = users[0];
+
+        const results = [];
+        const names = Array.isArray(fileNames) ? fileNames : [fileNames];
+        const types = Array.isArray(fileTypes) ? fileTypes : [fileTypes];
+        const descs = Array.isArray(descriptions) ? descriptions : [descriptions];
+
+        for (let i = 0; i < req.files.length; i++) {
+            const file = req.files[i];
+            const fileName = names[i] || file.originalname;
+            const fileType = types[i] || '其他';
+            const description = descs[i] || '';
+            const ext = fileName.includes('.') ? fileName.split('.').pop() : '';
+            const ossPath = `${username}/${fileType}/${fileName}`;
+
+            // 上传 OSS
+            const ossResult = await ossClient.put(ossPath, file.buffer);
+            const ossUrl = ossResult.url || `https://${process.env.OSS_BUCKET}.${process.env.OSS_ENDPOINT}/${ossPath}`;
+
+            // 插入数据库
+            await pool.execute(
+                'INSERT INTO files (filename, file_type, file_ext, description, file_size, oss_url, uploader_id, dept_id, upload_time, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), 1)',
+                [fileName, fileType, ext, description, file.size, ossUrl, user.id, user.dept_id]
+            );
+
+            results.push({ filename: fileName, ossUrl, size: file.size });
+        }
+
+        res.json({ success: true, message: '上传成功', data: results });
+    } catch (error) {
+        console.error('上传错误:', error);
+        res.json({ success: false, message: '上传失败：' + error.message });
+    }
+});
+
+// 获取文件列表
+app.get('/api/files', async (req, res) => {
+    try {
+        const [rows] = await pool.execute(`
+            SELECT f.id, f.filename, f.file_type, f.file_ext, f.description,
+                   f.file_size, f.oss_url, f.upload_time, f.status,
+                   p.real_name AS uploader, d.name AS dept
+            FROM files f
+            LEFT JOIN person p ON f.uploader_id = p.id
+            LEFT JOIN department d ON f.dept_id = d.id
+            WHERE f.status = 1
+            ORDER BY f.upload_time DESC
+        `);
+        res.json({ success: true, data: rows });
+    } catch (error) {
+        console.error('查询文件列表错误:', error);
+        res.json({ success: false, message: '查询失败：' + error.message });
     }
 });
 

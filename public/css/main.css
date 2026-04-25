@@ -14,12 +14,36 @@ html, body {
     color: #fff;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     padding: 0 24px;
     flex-shrink: 0;
 }
 .top-header h1 {
     font-size: 22px;
     font-weight: 600;
+}
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.user-greeting {
+    font-size: 14px;
+    color: #fff;
+}
+.logout-btn {
+    padding: 5px 14px;
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.logout-btn:hover {
+    background: rgba(255,255,255,0.15);
+    border-color: #fff;
 }
 
 /* ===== 主容器 ===== */

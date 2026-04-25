@@ -132,6 +132,7 @@
                 msgDiv.textContent = result.message;
                 if (result.success) {
                     msgDiv.className = 'message success';
+                    localStorage.setItem('currentUser', username);
                     setTimeout(() => {
                         window.location.href = '/main.html';
                     }, 800);

@@ -116,17 +116,75 @@ dropzone.addEventListener('drop', e => {
     handleFiles(e.dataTransfer.files);
 });
 
-/* 提交上传模拟 */
-submitBtn.addEventListener('click', () => {
+/* 提交上传 */
+submitBtn.addEventListener('click', async () => {
+    const username = localStorage.getItem('currentUser');
+    if (!username) {
+        showToast('用户未登录，请先登录');
+        return;
+    }
+
+    const rows = uploadTableBody.querySelectorAll('tr');
+    if (rows.length === 0) {
+        showToast('请先添加文件');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('username', username);
+
+    rows.forEach((row, idx) => {
+        const name = row.querySelector('.file-name-input').value.trim();
+        const type = row.querySelector('.file-type-select').value;
+        const desc = row.querySelector('.file-desc-input').value.trim();
+        formData.append('files', selectedFiles[idx]);
+        formData.append('fileNames', name);
+        formData.append('fileTypes', type);
+        formData.append('descriptions', desc);
+    });
+
     const overlay = document.getElementById('uploadOverlay');
     overlay.classList.add('show');
-    setTimeout(() => {
+
+    try {
+        const response = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
         overlay.classList.remove('show');
-        showToast('上传成功！', 2500);
-        selectedFiles = [];
-        renderUploadTable();
-    }, 1500);
+
+        if (result.success) {
+            showToast('上传成功！', 2500);
+            selectedFiles = [];
+            renderUploadTable();
+            // 刷新列表
+            await loadFileList();
+        } else {
+            showToast(result.message || '上传失败');
+        }
+    } catch (error) {
+        overlay.classList.remove('show');
+        showToast('上传出错：' + error.message);
+    }
 });
+
+/* 从数据库加载文件列表 */
+async function loadFileList() {
+    try {
+        const response = await fetch('/api/files');
+        const result = await response.json();
+        if (result.success) {
+            listData = result.data.map(item => ({
+                ...item,
+                type: item.file_type || '其他'
+            }));
+            applyFilter();
+        }
+    } catch (error) {
+        console.error('加载列表失败:', error);
+    }
+}
 
 /* ===== 列表区逻辑 ===== */
 let listData = [];
@@ -138,23 +196,20 @@ let activeType = 'all';
 /* 虚拟数据（12条） */
 function initMockData() {
     const mock = [
-        { id: 1, file_name: '2024年度总结.pdf', file_ext: 'pdf', description: '公司年度总结报告', size: 2048000, uploader: '张三', dept: '总公司', created_at: '2024-03-15 09:30:00' },
-        { id: 2, file_name: '技术架构设计.docx', file_ext: 'docx', description: '系统技术架构方案', size: 1536000, uploader: '李四', dept: '技术研发中心', created_at: '2024-03-16 14:20:00' },
-        { id: 3, file_name: 'API接口文档.pdf', file_ext: 'pdf', description: '后端API设计文档', size: 1024000, uploader: '王五', dept: '后端开发组', created_at: '2024-03-17 10:10:00' },
-        { id: 4, file_name: '项目排期表.xlsx', file_ext: 'xlsx', description: 'Q1项目排期', size: 512000, uploader: '赵六', dept: 'Java开发小组', created_at: '2024-03-18 16:45:00' },
-        { id: 5, file_name: '服务器清单.xlsx', file_ext: 'xlsx', description: '服务器资产清单', size: 768000, uploader: '孙七', dept: '运维保障小组', created_at: '2024-03-19 11:00:00' },
-        { id: 6, file_name: '市场推广方案.pptx', file_ext: 'pptx', description: '年度推广计划', size: 3072000, uploader: '周八', dept: '市场营销部', created_at: '2024-03-20 09:00:00' },
-        { id: 7, file_name: '品牌设计稿.zip', file_ext: 'zip', description: '品牌VI设计源文件', size: 10240000, uploader: '吴九', dept: '品牌运营组', created_at: '2024-03-21 15:30:00' },
-        { id: 8, file_name: '员工手册.pdf', file_ext: 'pdf', description: '新员工入职手册', size: 2560000, uploader: '郑十', dept: '人力资源部', created_at: '2024-03-22 08:50:00' },
-        { id: 9, file_name: '面试评估表.docx', file_ext: 'docx', description: '面试官评估模板', size: 384000, uploader: '钱十一', dept: '招聘培训组', created_at: '2024-03-23 13:15:00' },
-        { id: 10, file_name: '前端开发规范.pdf', file_ext: 'pdf', description: '前端代码规范', size: 1280000, uploader: '陈十二', dept: '前端开发组', created_at: '2024-03-24 17:00:00' },
-        { id: 11, file_name: '系统操作手册.pdf', file_ext: 'pdf', description: '文件系统使用说明', size: 1792000, uploader: '刘十三', dept: '总公司', created_at: '2024-03-25 10:40:00' },
-        { id: 12, file_name: '产品需求文档.docx', file_ext: 'docx', description: '文件管理模块PRD', size: 2048000, uploader: '吴十四', dept: '产品部', created_at: '2024-03-26 14:00:00' }
+        { id: 1, filename: '2024年度总结.pdf', file_type: 'PDF', file_ext: 'pdf', description: '公司年度总结报告', file_size: 2048000, uploader: '张三', dept: '总公司', upload_time: '2024-03-15 09:30:00' },
+        { id: 2, filename: '技术架构设计.docx', file_type: 'Word', file_ext: 'docx', description: '系统技术架构方案', file_size: 1536000, uploader: '李四', dept: '技术研发中心', upload_time: '2024-03-16 14:20:00' },
+        { id: 3, filename: 'API接口文档.pdf', file_type: 'PDF', file_ext: 'pdf', description: '后端API设计文档', file_size: 1024000, uploader: '王五', dept: '后端开发组', upload_time: '2024-03-17 10:10:00' },
+        { id: 4, filename: '项目排期表.xlsx', file_type: 'Excel', file_ext: 'xlsx', description: 'Q1项目排期', file_size: 512000, uploader: '赵六', dept: 'Java开发小组', upload_time: '2024-03-18 16:45:00' },
+        { id: 5, filename: '服务器清单.xlsx', file_type: 'Excel', file_ext: 'xlsx', description: '服务器资产清单', file_size: 768000, uploader: '孙七', dept: '运维保障小组', upload_time: '2024-03-19 11:00:00' },
+        { id: 6, filename: '市场推广方案.pptx', file_type: 'PPT', file_ext: 'pptx', description: '年度推广计划', file_size: 3072000, uploader: '周八', dept: '市场营销部', upload_time: '2024-03-20 09:00:00' },
+        { id: 7, filename: '品牌设计稿.zip', file_type: '其他', file_ext: 'zip', description: '品牌VI设计源文件', file_size: 10240000, uploader: '吴九', dept: '品牌运营组', upload_time: '2024-03-21 15:30:00' },
+        { id: 8, filename: '员工手册.pdf', file_type: 'PDF', file_ext: 'pdf', description: '新员工入职手册', file_size: 2560000, uploader: '郑十', dept: '人力资源部', upload_time: '2024-03-22 08:50:00' },
+        { id: 9, filename: '面试评估表.docx', file_type: 'Word', file_ext: 'docx', description: '面试官评估模板', file_size: 384000, uploader: '钱十一', dept: '招聘培训组', upload_time: '2024-03-23 13:15:00' },
+        { id: 10, filename: '前端开发规范.pdf', file_type: 'PDF', file_ext: 'pdf', description: '前端代码规范', file_size: 1280000, uploader: '陈十二', dept: '前端开发组', upload_time: '2024-03-24 17:00:00' },
+        { id: 11, filename: '系统操作手册.pdf', file_type: 'PDF', file_ext: 'pdf', description: '文件系统使用说明', file_size: 1792000, uploader: '刘十三', dept: '总公司', upload_time: '2024-03-25 10:40:00' },
+        { id: 12, filename: '产品需求文档.docx', file_type: 'Word', file_ext: 'docx', description: '文件管理模块PRD', file_size: 2048000, uploader: '吴十四', dept: '产品部', upload_time: '2024-03-26 14:00:00' }
     ];
-    listData = mock.map(item => ({
-        ...item,
-        type: getFileType(item.file_ext)
-    }));
+    listData = mock;
     filteredData = [...listData];
 }
 
@@ -178,13 +233,13 @@ function renderList() {
                 : `<span class="no-thumb">—</span>`;
             tr.innerHTML = `
                 <td>${item.id}</td>
-                <td title="${item.file_name}">${item.file_name}</td>
-                <td>${item.type}</td>
+                <td title="${item.filename}">${item.filename}</td>
+                <td>${item.file_type}</td>
                 <td class="desc-cell" title="${item.description}">${item.description}</td>
                 <td>${item.uploader}</td>
                 <td>${item.dept}</td>
-                <td>${formatSize(item.size)}</td>
-                <td>${item.created_at}</td>
+                <td>${formatSize(item.file_size)}</td>
+                <td>${item.upload_time}</td>
                 <td class="thumb-cell">${thumb}</td>
                 <td>
                     <div class="action-btns">
@@ -214,12 +269,12 @@ function applyFilter() {
     const endDate = document.getElementById('searchEnd').value;
 
     filteredData = listData.filter(item => {
-        if (activeType !== 'all' && item.type !== activeType) return false;
-        if (keyword && !item.file_name.toLowerCase().includes(keyword) && !item.description.toLowerCase().includes(keyword)) return false;
+        if (activeType !== 'all' && item.file_type !== activeType) return false;
+        if (keyword && !item.filename.toLowerCase().includes(keyword) && !item.description.toLowerCase().includes(keyword)) return false;
         if (uploader && !item.uploader.toLowerCase().includes(uploader)) return false;
         if (dept && !item.dept.toLowerCase().includes(dept)) return false;
-        if (startDate && item.created_at < startDate + ' 00:00:00') return false;
-        if (endDate && item.created_at > endDate + ' 23:59:59') return false;
+        if (startDate && item.upload_time < startDate + ' 00:00:00') return false;
+        if (endDate && item.upload_time > endDate + ' 23:59:59') return false;
         return true;
     });
     currentPage = 1;
@@ -284,6 +339,19 @@ function deleteFile(id) {
     applyFilter();
     showToast('删除成功');
 }
+
+/* ===== 顶部用户信息 & 退出 ===== */
+const currentUserName = localStorage.getItem('currentUser');
+if (currentUserName) {
+    document.getElementById('currentUserName').textContent = currentUserName;
+} else {
+    window.location.href = '/';
+}
+
+document.getElementById('logoutBtn').addEventListener('click', () => {
+    localStorage.removeItem('currentUser');
+    window.location.href = '/';
+});
 
 /* ===== 初始化 ===== */
 initMockData();
