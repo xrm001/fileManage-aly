@@ -90,16 +90,17 @@
                 <table class="list-table" id="listTable">
                     <thead>
                         <tr>
-                            <th style="width:60px">编号</th>
-                            <th style="width:140px">文件名</th>
-                            <th style="width:80px">类型</th>
-                            <th style="width:180px">描述</th>
-                            <th style="width:80px">上传人</th>
-                            <th style="width:100px">部门</th>
-                            <th style="width:90px">文件大小</th>
-                            <th style="width:130px">上传时间</th>
-                            <th style="width:80px">缩略图</th>
-                            <th style="width:200px">操作</th>
+                            <th style="width:50px">编号</th>
+                            <th style="width:120px">文件名</th>
+                            <th style="width:60px">类型</th>
+                            <th style="width:50px">拓展名</th>
+                            <th style="width:140px">描述</th>
+                            <th style="width:70px">上传人</th>
+                            <th style="width:90px">部门</th>
+                            <th style="width:80px">文件大小</th>
+                            <th style="width:120px">上传时间</th>
+                            <th style="width:70px">缩略图</th>
+                            <th style="width:180px">操作</th>
                         </tr>
                     </thead>
                     <tbody id="listTableBody">
@@ -132,6 +133,53 @@
         <div class="upload-loading">
             <div class="spinner"></div>
             <p>正在上传，请稍候...</p>
+        </div>
+    </div>
+
+    <!-- 修改文件弹框 -->
+    <div id="editModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3>修改文件信息</h3>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>文件名</label>
+                    <input type="text" id="editFilename">
+                </div>
+                <div class="form-group">
+                    <label>文件类型</label>
+                    <select id="editFileType">
+                        <option value="Word">Word</option>
+                        <option value="Excel">Excel</option>
+                        <option value="PPT">PPT</option>
+                        <option value="PDF">PDF</option>
+                        <option value="图片">图片</option>
+                        <option value="3D模型">3D模型</option>
+                        <option value="视频">视频</option>
+                        <option value="音频">音频</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>文件描述</label>
+                    <textarea id="editDescription" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="editCancel" class="btn-cancel">取消</button>
+                <button id="editConfirm" class="btn-confirm">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div id="deleteModal" class="modal-overlay">
+        <div class="modal-box modal-small">
+            <h3>确认删除</h3>
+            <p class="modal-tip">确定要删除该文件吗？删除后不可恢复。</p>
+            <div class="modal-footer">
+                <button id="deleteCancel" class="btn-cancel">取消</button>
+                <button id="deleteConfirm" class="btn-confirm btn-danger">确认删除</button>
+            </div>
         </div>
     </div>
 

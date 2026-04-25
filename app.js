@@ -131,23 +131,100 @@ app.post('/api/upload', upload.array('files'), async (req, res) => {
     }
 });
 
-// 获取文件列表
+// 递归获取用户及所有下级人员ID
+async function getSubordinateUserIds(pool, userId) {
+    const [rows] = await pool.execute(`
+        WITH RECURSIVE subordinates AS (
+            SELECT id FROM person WHERE id = ?
+            UNION ALL
+            SELECT p.id FROM person p
+            INNER JOIN subordinates s ON p.super_id = s.id
+        )
+        SELECT id FROM subordinates
+    `, [userId]);
+    return rows.map(r => r.id);
+}
+
+// 获取文件列表（支持类型筛选 + 用户权限递归）
 app.get('/api/files', async (req, res) => {
+    const { type, username } = req.query;
+
+    if (!username) {
+        return res.json({ success: false, message: '用户未登录' });
+    }
+
     try {
-        const [rows] = await pool.execute(`
+        // 查询当前用户ID
+        const [users] = await pool.execute(
+            'SELECT id FROM person WHERE username = ?',
+            [username]
+        );
+        if (users.length === 0) {
+            return res.json({ success: false, message: '用户不存在' });
+        }
+        const userId = users[0].id;
+
+        // 递归获取当前用户及所有下级人员ID
+        const userIds = await getSubordinateUserIds(pool, userId);
+        const placeholders = userIds.map(() => '?').join(',');
+
+        let sql = `
             SELECT f.id, f.filename, f.file_type, f.file_ext, f.description,
-                   f.file_size, f.oss_url, f.upload_time, f.status,
+                   f.file_size, f.oss_url, f.upload_time,
                    p.real_name AS uploader, d.name AS dept
             FROM files f
             LEFT JOIN person p ON f.uploader_id = p.id
             LEFT JOIN department d ON f.dept_id = d.id
             WHERE f.status = 1
-            ORDER BY f.upload_time DESC
-        `);
+              AND f.uploader_id IN (${placeholders})
+        `;
+        const params = [...userIds];
+
+        if (type && type !== 'all') {
+            sql += ' AND f.file_type = ?';
+            params.push(type);
+        }
+
+        sql += ' ORDER BY f.upload_time DESC';
+
+        const [rows] = await pool.execute(sql, params);
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error('查询文件列表错误:', error);
         res.json({ success: false, message: '查询失败：' + error.message });
+    }
+});
+
+// 修改文件信息
+app.put('/api/files/:id', async (req, res) => {
+    const { id } = req.params;
+    const { filename, description, file_type } = req.body;
+
+    try {
+        await pool.execute(
+            'UPDATE files SET filename = ?, description = ?, file_type = ? WHERE id = ?',
+            [filename, description, file_type, id]
+        );
+        res.json({ success: true, message: '修改成功' });
+    } catch (error) {
+        console.error('修改文件错误:', error);
+        res.json({ success: false, message: '修改失败：' + error.message });
+    }
+});
+
+// 删除文件（软删除）
+app.delete('/api/files/:id', async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        await pool.execute(
+            'UPDATE files SET status = 0 WHERE id = ?',
+            [id]
+        );
+        res.json({ success: true, message: '删除成功' });
+    } catch (error) {
+        console.error('删除文件错误:', error);
+        res.json({ success: false, message: '删除失败：' + error.message });
     }
 });
 

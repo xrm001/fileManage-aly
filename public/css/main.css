@@ -357,6 +357,15 @@ html, body {
     max-height: 40px;
     border-radius: 3px;
 }
+.file-type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background: #e9ecef;
+    color: #6c757d;
+    font-size: 11px;
+    border-radius: 3px;
+    white-space: nowrap;
+}
 .thumb-cell .no-thumb {
     color: #bbb;
     font-size: 12px;
@@ -429,6 +438,102 @@ html, body {
 @keyframes toastIn {
     from { opacity: 0; transform: translate(-50%, -40%); }
     to { opacity: 1; transform: translate(-50%, -50%); }
+}
+
+/* ===== 弹框通用 ===== */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9998;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+.modal-overlay.show {
+    display: flex;
+}
+.modal-box {
+    background: #fff;
+    border-radius: 8px;
+    width: 420px;
+    max-width: 90vw;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    overflow: hidden;
+}
+.modal-box.modal-small {
+    width: 360px;
+}
+.modal-box h3 {
+    padding: 16px 20px;
+    font-size: 16px;
+    font-weight: 600;
+    border-bottom: 1px solid #eee;
+    background: #f7f8fa;
+}
+.modal-body {
+    padding: 20px;
+}
+.modal-body .form-group {
+    margin-bottom: 14px;
+}
+.modal-body .form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #555;
+}
+.modal-body .form-group input,
+.modal-body .form-group select,
+.modal-body .form-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+    font-family: inherit;
+}
+.modal-body .form-group input:focus,
+.modal-body .form-group select:focus,
+.modal-body .form-group textarea:focus {
+    outline: none;
+    border-color: #2b579a;
+}
+.modal-tip {
+    padding: 20px;
+    font-size: 14px;
+    color: #444;
+    text-align: center;
+}
+.modal-footer {
+    padding: 12px 20px;
+    border-top: 1px solid #eee;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+.btn-cancel, .btn-confirm {
+    padding: 7px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    background: #fff;
+}
+.btn-confirm {
+    background: #2b579a;
+    color: #fff;
+    border-color: #2b579a;
+}
+.btn-confirm:hover {
+    background: #1e3f6f;
+}
+.btn-danger {
+    background: #c62828;
+    border-color: #c62828;
+}
+.btn-danger:hover {
+    background: #a02020;
 }
 
 /* ===== 上传loading遮罩 ===== */

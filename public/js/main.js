@@ -159,7 +159,7 @@ submitBtn.addEventListener('click', async () => {
             selectedFiles = [];
             renderUploadTable();
             // 刷新列表
-            await loadFileList();
+            await loadFileList(activeType);
         } else {
             showToast(result.message || '上传失败');
         }
@@ -193,24 +193,28 @@ let currentPage = 1;
 let pageSize = 20;
 let activeType = 'all';
 
-/* 虚拟数据（12条） */
-function initMockData() {
-    const mock = [
-        { id: 1, filename: '2024年度总结.pdf', file_type: 'PDF', file_ext: 'pdf', description: '公司年度总结报告', file_size: 2048000, uploader: '张三', dept: '总公司', upload_time: '2024-03-15 09:30:00' },
-        { id: 2, filename: '技术架构设计.docx', file_type: 'Word', file_ext: 'docx', description: '系统技术架构方案', file_size: 1536000, uploader: '李四', dept: '技术研发中心', upload_time: '2024-03-16 14:20:00' },
-        { id: 3, filename: 'API接口文档.pdf', file_type: 'PDF', file_ext: 'pdf', description: '后端API设计文档', file_size: 1024000, uploader: '王五', dept: '后端开发组', upload_time: '2024-03-17 10:10:00' },
-        { id: 4, filename: '项目排期表.xlsx', file_type: 'Excel', file_ext: 'xlsx', description: 'Q1项目排期', file_size: 512000, uploader: '赵六', dept: 'Java开发小组', upload_time: '2024-03-18 16:45:00' },
-        { id: 5, filename: '服务器清单.xlsx', file_type: 'Excel', file_ext: 'xlsx', description: '服务器资产清单', file_size: 768000, uploader: '孙七', dept: '运维保障小组', upload_time: '2024-03-19 11:00:00' },
-        { id: 6, filename: '市场推广方案.pptx', file_type: 'PPT', file_ext: 'pptx', description: '年度推广计划', file_size: 3072000, uploader: '周八', dept: '市场营销部', upload_time: '2024-03-20 09:00:00' },
-        { id: 7, filename: '品牌设计稿.zip', file_type: '其他', file_ext: 'zip', description: '品牌VI设计源文件', file_size: 10240000, uploader: '吴九', dept: '品牌运营组', upload_time: '2024-03-21 15:30:00' },
-        { id: 8, filename: '员工手册.pdf', file_type: 'PDF', file_ext: 'pdf', description: '新员工入职手册', file_size: 2560000, uploader: '郑十', dept: '人力资源部', upload_time: '2024-03-22 08:50:00' },
-        { id: 9, filename: '面试评估表.docx', file_type: 'Word', file_ext: 'docx', description: '面试官评估模板', file_size: 384000, uploader: '钱十一', dept: '招聘培训组', upload_time: '2024-03-23 13:15:00' },
-        { id: 10, filename: '前端开发规范.pdf', file_type: 'PDF', file_ext: 'pdf', description: '前端代码规范', file_size: 1280000, uploader: '陈十二', dept: '前端开发组', upload_time: '2024-03-24 17:00:00' },
-        { id: 11, filename: '系统操作手册.pdf', file_type: 'PDF', file_ext: 'pdf', description: '文件系统使用说明', file_size: 1792000, uploader: '刘十三', dept: '总公司', upload_time: '2024-03-25 10:40:00' },
-        { id: 12, filename: '产品需求文档.docx', file_type: 'Word', file_ext: 'docx', description: '文件管理模块PRD', file_size: 2048000, uploader: '吴十四', dept: '产品部', upload_time: '2024-03-26 14:00:00' }
-    ];
-    listData = mock;
-    filteredData = [...listData];
+/* 从数据库加载文件列表 */
+async function loadFileList(type = 'all') {
+    const username = localStorage.getItem('currentUser');
+    if (!username) return;
+    try {
+        const url = `/api/files?username=${encodeURIComponent(username)}${type !== 'all' ? '&type=' + encodeURIComponent(type) : ''}`;
+        const response = await fetch(url);
+        const result = await response.json();
+        if (result.success) {
+            listData = result.data.map(item => ({ ...item, type: item.file_type || '其他' }));
+            applyClientFilter();
+        } else {
+            showToast(result.message || '加载失败');
+            listData = [];
+            applyClientFilter();
+        }
+    } catch (error) {
+        console.error('加载列表失败:', error);
+        showToast('加载列表失败');
+        listData = [];
+        applyClientFilter();
+    }
 }
 
 function renderList() {
@@ -222,28 +226,29 @@ function renderList() {
 
     if (pageData.length === 0) {
         const tr = document.createElement('tr');
-        tr.innerHTML = `<td colspan="10" style="text-align:center;color:#999;padding:20px">暂无数据</td>`;
+        tr.innerHTML = `<td colspan="11" style="text-align:center;color:#999;padding:20px">暂无数据</td>`;
         tbody.appendChild(tr);
     } else {
         pageData.forEach(item => {
             const tr = document.createElement('tr');
-            const isImage = item.type === '图片';
+            const isImage = item.file_type === '图片';
             const thumb = isImage
-                ? `<img src="https://placehold.co/50x40/2b579a/fff?text=${item.file_ext}" alt="">`
-                : `<span class="no-thumb">—</span>`;
+                ? `<img src="${item.oss_url}?x-oss-process=image/resize,m_lfit,h_100,w_100" alt="" style="width:50px;height:40px;object-fit:contain;">`
+                : `<span class="file-type-badge">${item.file_type || '—'}</span>`;
             tr.innerHTML = `
                 <td>${item.id}</td>
                 <td title="${item.filename}">${item.filename}</td>
-                <td>${item.file_type}</td>
-                <td class="desc-cell" title="${item.description}">${item.description}</td>
-                <td>${item.uploader}</td>
-                <td>${item.dept}</td>
+                <td>${item.file_type || '—'}</td>
+                <td>${item.file_ext || '—'}</td>
+                <td class="desc-cell" title="${item.description || ''}">${item.description || '—'}</td>
+                <td>${item.uploader || '—'}</td>
+                <td>${item.dept || '—'}</td>
                 <td>${formatSize(item.file_size)}</td>
-                <td>${item.upload_time}</td>
+                <td>${item.upload_time || '—'}</td>
                 <td class="thumb-cell">${thumb}</td>
                 <td>
                     <div class="action-btns">
-                        <button onclick="copyUrl(${item.id})">复制URL</button>
+                        <button onclick="copyUrl(${item.id})">复制url</button>
                         <button onclick="downloadFile(${item.id})">下载</button>
                         <button onclick="editFile(${item.id})">修改</button>
                         <button onclick="deleteFile(${item.id})">删除</button>
@@ -260,8 +265,8 @@ function renderList() {
     document.getElementById('nextPage').disabled = currentPage >= totalPages;
 }
 
-/* 筛选 */
-function applyFilter() {
+/* 客户端搜索筛选 */
+function applyClientFilter() {
     const keyword = document.getElementById('searchKeyword').value.trim().toLowerCase();
     const uploader = document.getElementById('searchUploader').value.trim().toLowerCase();
     const dept = document.getElementById('searchDept').value.trim().toLowerCase();
@@ -269,12 +274,11 @@ function applyFilter() {
     const endDate = document.getElementById('searchEnd').value;
 
     filteredData = listData.filter(item => {
-        if (activeType !== 'all' && item.file_type !== activeType) return false;
-        if (keyword && !item.filename.toLowerCase().includes(keyword) && !item.description.toLowerCase().includes(keyword)) return false;
-        if (uploader && !item.uploader.toLowerCase().includes(uploader)) return false;
-        if (dept && !item.dept.toLowerCase().includes(dept)) return false;
-        if (startDate && item.upload_time < startDate + ' 00:00:00') return false;
-        if (endDate && item.upload_time > endDate + ' 23:59:59') return false;
+        if (keyword && !item.filename.toLowerCase().includes(keyword) && !(item.description || '').toLowerCase().includes(keyword)) return false;
+        if (uploader && !(item.uploader || '').toLowerCase().includes(uploader)) return false;
+        if (dept && !(item.dept || '').toLowerCase().includes(dept)) return false;
+        if (startDate && item.upload_time && item.upload_time < startDate + ' 00:00:00') return false;
+        if (endDate && item.upload_time && item.upload_time > endDate + ' 23:59:59') return false;
         return true;
     });
     currentPage = 1;
@@ -287,11 +291,11 @@ document.getElementById('typeTabs').addEventListener('click', e => {
     document.querySelectorAll('.type-tabs .tab').forEach(t => t.classList.remove('active'));
     e.target.classList.add('active');
     activeType = e.target.dataset.type;
-    applyFilter();
+    loadFileList(activeType);
 });
 
 /* 搜索按钮 */
-document.getElementById('searchBtn').addEventListener('click', applyFilter);
+document.getElementById('searchBtn').addEventListener('click', applyClientFilter);
 document.getElementById('resetBtn').addEventListener('click', () => {
     document.getElementById('searchKeyword').value = '';
     document.getElementById('searchUploader').value = '';
@@ -301,7 +305,7 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     activeType = 'all';
     document.querySelectorAll('.type-tabs .tab').forEach(t => t.classList.remove('active'));
     document.querySelector('.type-tabs .tab[data-type="all"]').classList.add('active');
-    applyFilter();
+    loadFileList('all');
 });
 
 /* 分页 */
@@ -318,27 +322,106 @@ document.getElementById('pageSize').addEventListener('change', e => {
     renderList();
 });
 
-/* 操作按钮 */
+/* ===== 操作按钮 ===== */
 function copyUrl(id) {
     const item = listData.find(d => d.id === id);
-    if (item) {
-        navigator.clipboard.writeText(`https://example.com/files/${id}`).then(() => {
+    if (item && item.oss_url) {
+        navigator.clipboard.writeText(item.oss_url).then(() => {
             showToast('URL 已复制到剪贴板');
+        }).catch(() => {
+            showToast('复制失败');
         });
     }
 }
 function downloadFile(id) {
-    showToast('开始下载文件');
+    const item = listData.find(d => d.id === id);
+    if (item && item.oss_url) {
+        window.open(item.oss_url, '_blank');
+    } else {
+        showToast('下载地址不存在');
+    }
 }
+
+/* 修改弹框 */
+let editingId = null;
+const editModal = document.getElementById('editModal');
+const editFilename = document.getElementById('editFilename');
+const editFileType = document.getElementById('editFileType');
+const editDescription = document.getElementById('editDescription');
+
 function editFile(id) {
-    showToast('编辑功能暂未开放');
+    const item = listData.find(d => d.id === id);
+    if (!item) return;
+    editingId = id;
+    editFilename.value = item.filename || '';
+    editFileType.value = item.file_type || '其他';
+    editDescription.value = item.description || '';
+    editModal.classList.add('show');
 }
+
+document.getElementById('editCancel').addEventListener('click', () => {
+    editModal.classList.remove('show');
+    editingId = null;
+});
+
+document.getElementById('editConfirm').addEventListener('click', async () => {
+    if (!editingId) return;
+    const body = {
+        filename: editFilename.value.trim(),
+        file_type: editFileType.value,
+        description: editDescription.value.trim()
+    };
+    try {
+        const response = await fetch(`/api/files/${editingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const result = await response.json();
+        if (result.success) {
+            showToast('修改成功');
+            editModal.classList.remove('show');
+            editingId = null;
+            await loadFileList(activeType);
+        } else {
+            showToast(result.message || '修改失败');
+        }
+    } catch (error) {
+        showToast('修改出错');
+    }
+});
+
+/* 删除确认弹窗 */
+let deletingId = null;
+const deleteModal = document.getElementById('deleteModal');
+
 function deleteFile(id) {
-    if (!confirm('确定删除该文件吗？')) return;
-    listData = listData.filter(d => d.id !== id);
-    applyFilter();
-    showToast('删除成功');
+    deletingId = id;
+    deleteModal.classList.add('show');
 }
+
+document.getElementById('deleteCancel').addEventListener('click', () => {
+    deleteModal.classList.remove('show');
+    deletingId = null;
+});
+
+document.getElementById('deleteConfirm').addEventListener('click', async () => {
+    if (!deletingId) return;
+    try {
+        const response = await fetch(`/api/files/${deletingId}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (result.success) {
+            showToast('删除成功');
+            deleteModal.classList.remove('show');
+            deletingId = null;
+            await loadFileList(activeType);
+        } else {
+            showToast(result.message || '删除失败');
+        }
+    } catch (error) {
+        showToast('删除出错');
+    }
+});
 
 /* ===== 顶部用户信息 & 退出 ===== */
 const currentUserName = localStorage.getItem('currentUser');
@@ -354,5 +437,4 @@ document.getElementById('logoutBtn').addEventListener('click', () => {
 });
 
 /* ===== 初始化 ===== */
-initMockData();
-renderList();
+loadFileList('all');
