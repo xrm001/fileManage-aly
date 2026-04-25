@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件管理系统 - 主页面</title>
+    <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+    <!-- 顶部标题栏 -->
+    <header class="top-header">
+        <h1>文件管理系统</h1>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="main-container">
+        <!-- 上半部分：文件上传 -->
+        <section class="upload-section">
+            <div class="section-header">
+                <h2>文件上传</h2>
+                <button id="submitBtn" class="submit-btn" disabled>
+                    <span class="btn-text">提交上传</span>
+                </button>
+            </div>
+            <div class="upload-content">
+                <!-- 左侧：添加文件框 -->
+                <div class="upload-dropzone" id="dropzone">
+                    <input type="file" id="fileInput" multiple hidden>
+                    <div class="dropzone-inner">
+                        <div class="plus-icon">+</div>
+                        <p>点击或拖拽上传文件</p>
+                        <p class="sub-text">支持多文件上传</p>
+                        <p class="sub-text">每个文件不超100m</p>
+                    </div>
+                </div>
+                <!-- 右侧：已选文件表格 -->
+                <div class="upload-table-wrap">
+                    <table class="upload-table" id="uploadTable">
+                        <thead>
+                            <tr>
+                                <th>文件名</th>
+                                <th>文件格式</th>
+                                <th>文件描述</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="uploadTableBody">
+                            <!-- 动态添加 -->
+                        </tbody>
+                    </table>
+                    <div id="emptyTip" class="empty-tip">请添加文件</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 下半部分：文件列表 -->
+        <section class="list-section">
+            <div class="section-header list-header">
+                <h2>文件列表</h2>
+                <div class="search-bar-inline">
+                    <input type="text" id="searchKeyword" placeholder="文件名，描述，模糊搜索">
+                    <input type="text" id="searchUploader" placeholder="上传人">
+                    <input type="text" id="searchDept" placeholder="部门">
+                    <input type="date" id="searchStart">
+                    <span>——</span>
+                    <input type="date" id="searchEnd">
+                    <button id="searchBtn" class="search-btn">搜索</button>
+                    <button id="resetBtn" class="reset-btn">重置</button>
+                </div>
+            </div>
+            <!-- 类型标签 -->
+            <div class="type-tabs" id="typeTabs">
+                <span class="tab active" data-type="all">全部</span>
+                <span class="tab" data-type="Word">Word</span>
+                <span class="tab" data-type="Excel">Excel</span>
+                <span class="tab" data-type="PPT">PPT</span>
+                <span class="tab" data-type="PDF">PDF</span>
+                <span class="tab" data-type="图片">图片</span>
+                <span class="tab" data-type="视频">视频</span>
+                <span class="tab" data-type="音频">音频</span>
+                <span class="tab" data-type="3D模型">3D模型</span>
+                <span class="tab" data-type="其他">其他</span>
+            </div>
+            <!-- 列表表格 -->
+            <div class="list-table-wrap">
+                <table class="list-table" id="listTable">
+                    <thead>
+                        <tr>
+                            <th style="width:60px">编号</th>
+                            <th style="width:140px">文件名</th>
+                            <th style="width:80px">类型</th>
+                            <th style="width:180px">描述</th>
+                            <th style="width:80px">上传人</th>
+                            <th style="width:100px">部门</th>
+                            <th style="width:90px">文件大小</th>
+                            <th style="width:130px">上传时间</th>
+                            <th style="width:80px">缩略图</th>
+                            <th style="width:200px">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listTableBody">
+                        <!-- 动态填充 -->
+                    </tbody>
+                </table>
+            </div>
+            <!-- 分页 -->
+            <div class="pagination-bar">
+                <button id="prevPage" class="page-btn">上一页</button>
+                <span id="pageInfo">第 1 页</span>
+                <button id="nextPage" class="page-btn">下一页</button>
+                <label class="page-size-label">
+                    分页：
+                    <select id="pageSize">
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </label>
+            </div>
+        </section>
+    </main>
+
+    <!-- 中央提示框 -->
+    <div id="centerToast" class="center-toast"></div>
+
+    <!-- 上传loading遮罩 -->
+    <div id="uploadOverlay" class="upload-overlay">
+        <div class="upload-loading">
+            <div class="spinner"></div>
+            <p>正在上传，请稍候...</p>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+</body>
+</html>

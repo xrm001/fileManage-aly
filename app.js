@@ -14,6 +14,11 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'login.html'));
 });
 
+// 主页面
+app.get('/main.html', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'main.html'));
+});
+
 // 数据库连接池
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
@@ -45,7 +50,7 @@ app.post('/api/login', async (req, res) => {
         }
 
         const user = rows[0];
-        const match = await bcrypt.compare(password, user.password);
+        const match = password === user.password;
 
         if (match) {
             res.json({ success: true, message: '登录成功' });

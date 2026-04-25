@@ -109,7 +109,6 @@
             <button type="submit" class="login-btn">登 录</button>
         </form>
         <div id="message" class="message"></div>
-        <div class="hint">测试账号：zhangsan，密码：123456</div>
     </div>
 
     <script>
@@ -133,6 +132,9 @@
                 msgDiv.textContent = result.message;
                 if (result.success) {
                     msgDiv.className = 'message success';
+                    setTimeout(() => {
+                        window.location.href = '/main.html';
+                    }, 800);
                 } else {
                     msgDiv.className = 'message error';
                 }
