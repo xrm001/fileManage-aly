@@ -346,16 +346,62 @@ html, body {
 .list-table tbody tr:hover {
     background: #f5f7fa;
 }
-.list-table td.desc-cell {
+.list-table th.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+.list-table th.sortable::after {
+    content: '';
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 10px;
+    color: #999;
+}
+.list-table th.sortable.desc::after {
+    content: '↓';
+}
+.list-table th.sortable.asc::after {
+    content: '↑';
+}
+.list-table td.desc-cell,
+.list-table td.dept-cell {
     white-space: normal;
     word-break: break-all;
     line-height: 1.5;
     text-align: left;
 }
 .thumb-cell img {
-    max-width: 50px;
-    max-height: 40px;
+    max-width: 120px;
+    max-height: 90px;
     border-radius: 3px;
+    object-fit: contain;
+    cursor: zoom-in;
+}
+
+/* ===== 图片预览 ===== */
+.preview-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+}
+.preview-overlay.show {
+    display: flex;
+}
+.preview-overlay img {
+    max-width: 90vw;
+    max-height: 90vh;
+    object-fit: contain;
+    transition: transform 0.1s ease-out;
+    cursor: grab;
+    user-select: none;
+}
+.preview-overlay img:active {
+    cursor: grabbing;
 }
 .file-type-badge {
     display: inline-block;

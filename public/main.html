@@ -90,7 +90,7 @@
                 <table class="list-table" id="listTable">
                     <thead>
                         <tr>
-                            <th style="width:50px">编号</th>
+                            <th style="width:50px" class="sortable desc" data-sort="id">编号</th>
                             <th style="width:120px">文件名</th>
                             <th style="width:60px">类型</th>
                             <th style="width:50px">拓展名</th>
@@ -99,7 +99,7 @@
                             <th style="width:90px">部门</th>
                             <th style="width:80px">文件大小</th>
                             <th style="width:120px">上传时间</th>
-                            <th style="width:70px">缩略图</th>
+                            <th style="width:100px">缩略图</th>
                             <th style="width:180px">操作</th>
                         </tr>
                     </thead>
@@ -181,6 +181,11 @@
                 <button id="deleteConfirm" class="btn-confirm btn-danger">确认删除</button>
             </div>
         </div>
+    </div>
+
+    <!-- 图片预览 -->
+    <div id="previewOverlay" class="preview-overlay">
+        <img id="previewImage" src="" alt="">
     </div>
 
     <script src="/js/main.js"></script>

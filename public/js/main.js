@@ -192,6 +192,8 @@ let filteredData = [];
 let currentPage = 1;
 let pageSize = 20;
 let activeType = 'all';
+let sortField = 'id';
+let sortOrder = 'desc'; // 'asc' | 'desc'
 
 /* 从数据库加载文件列表 */
 async function loadFileList(type = 'all') {
@@ -233,7 +235,7 @@ function renderList() {
             const tr = document.createElement('tr');
             const isImage = item.file_type === '图片';
             const thumb = isImage
-                ? `<img src="${item.oss_url}?x-oss-process=image/resize,m_lfit,h_100,w_100" alt="" style="width:50px;height:40px;object-fit:contain;">`
+                ? `<img src="${item.oss_url}?x-oss-process=image/resize,m_lfit,h_150,w_150" alt="" style="max-width:120px;max-height:90px;object-fit:contain;" onclick="openPreview('${item.oss_url}')">`
                 : `<span class="file-type-badge">${item.file_type || '—'}</span>`;
             tr.innerHTML = `
                 <td>${item.id}</td>
@@ -242,7 +244,7 @@ function renderList() {
                 <td>${item.file_ext || '—'}</td>
                 <td class="desc-cell" title="${item.description || ''}">${item.description || '—'}</td>
                 <td>${item.uploader || '—'}</td>
-                <td>${item.dept || '—'}</td>
+                <td class="dept-cell" title="${item.dept || ''}">${item.dept || '—'}</td>
                 <td>${formatSize(item.file_size)}</td>
                 <td>${item.upload_time || '—'}</td>
                 <td class="thumb-cell">${thumb}</td>
@@ -266,6 +268,22 @@ function renderList() {
 }
 
 /* 客户端搜索筛选 */
+function applySort() {
+    filteredData.sort((a, b) => {
+        let va = a[sortField];
+        let vb = b[sortField];
+        if (typeof va === 'string') {
+            va = va.toLowerCase();
+            vb = vb.toLowerCase();
+        }
+        if (va === null || va === undefined) va = '';
+        if (vb === null || vb === undefined) vb = '';
+        if (va < vb) return sortOrder === 'asc' ? -1 : 1;
+        if (va > vb) return sortOrder === 'asc' ? 1 : -1;
+        return 0;
+    });
+}
+
 function applyClientFilter() {
     const keyword = document.getElementById('searchKeyword').value.trim().toLowerCase();
     const uploader = document.getElementById('searchUploader').value.trim().toLowerCase();
@@ -281,9 +299,25 @@ function applyClientFilter() {
         if (endDate && item.upload_time && item.upload_time > endDate + ' 23:59:59') return false;
         return true;
     });
+    applySort();
     currentPage = 1;
     renderList();
 }
+
+/* 编号表头点击排序 */
+document.querySelector('#listTable thead th[data-sort="id"]').addEventListener('click', () => {
+    if (sortField === 'id') {
+        sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+    } else {
+        sortField = 'id';
+        sortOrder = 'desc';
+    }
+    // 更新表头箭头样式
+    document.querySelectorAll('#listTable thead th[data-sort]').forEach(th => th.classList.remove('asc', 'desc'));
+    const th = document.querySelector('#listTable thead th[data-sort="id"]');
+    th.classList.add(sortOrder);
+    applyClientFilter();
+});
 
 /* 标签切换 */
 document.getElementById('typeTabs').addEventListener('click', e => {
@@ -422,6 +456,32 @@ document.getElementById('deleteConfirm').addEventListener('click', async () => {
         showToast('删除出错');
     }
 });
+
+/* ===== 图片预览 ===== */
+const previewOverlay = document.getElementById('previewOverlay');
+const previewImage = document.getElementById('previewImage');
+let previewScale = 1;
+
+function openPreview(url) {
+    previewImage.src = url;
+    previewScale = 1;
+    previewImage.style.transform = 'scale(1)';
+    previewOverlay.classList.add('show');
+}
+
+previewOverlay.addEventListener('click', e => {
+    if (e.target === previewOverlay) {
+        previewOverlay.classList.remove('show');
+        previewImage.src = '';
+    }
+});
+
+previewOverlay.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    previewScale = Math.max(0.2, Math.min(5, previewScale + delta));
+    previewImage.style.transform = `scale(${previewScale})`;
+}, { passive: false });
 
 /* ===== 顶部用户信息 & 退出 ===== */
 const currentUserName = localStorage.getItem('currentUser');

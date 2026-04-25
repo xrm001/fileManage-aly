@@ -171,10 +171,9 @@ app.get('/api/files', async (req, res) => {
         let sql = `
             SELECT f.id, f.filename, f.file_type, f.file_ext, f.description,
                    f.file_size, f.oss_url, f.upload_time,
-                   p.real_name AS uploader, d.name AS dept
+                   p.real_name AS uploader, f.dept_id
             FROM files f
             LEFT JOIN person p ON f.uploader_id = p.id
-            LEFT JOIN department d ON f.dept_id = d.id
             WHERE f.status = 1
               AND f.uploader_id IN (${placeholders})
         `;
@@ -188,7 +187,30 @@ app.get('/api/files', async (req, res) => {
         sql += ' ORDER BY f.upload_time DESC';
 
         const [rows] = await pool.execute(sql, params);
-        res.json({ success: true, data: rows });
+
+        // 查询所有部门，构建层级路径
+        const [depts] = await pool.execute('SELECT id, name, parent_id FROM department');
+        const deptMap = {};
+        depts.forEach(d => { deptMap[d.id] = d; });
+
+        function getDeptPath(deptId) {
+            const parts = [];
+            let curr = deptMap[deptId];
+            while (curr) {
+                if (!curr.name.includes('公司')) {
+                    parts.unshift(curr.name);
+                }
+                curr = deptMap[curr.parent_id];
+            }
+            return parts.join(' / ') || '—';
+        }
+
+        const data = rows.map(row => ({
+            ...row,
+            dept: getDeptPath(row.dept_id)
+        }));
+
+        res.json({ success: true, data });
     } catch (error) {
         console.error('查询文件列表错误:', error);
         res.json({ success: false, message: '查询失败：' + error.message });
@@ -228,7 +250,8 @@ app.delete('/api/files/:id', async (req, res) => {
     }
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`服务器已启动，访问地址: http://localhost:${PORT}`);
+const PORT = parseInt(process.env.PORT, 10);
+const HOST = process.env.HOST || '0.0.0.0';
+app.listen(PORT, HOST, () => {
+    console.log(`服务器已启动，访问地址: http://${HOST}:${PORT}`);
 });
